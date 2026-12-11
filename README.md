@@ -32,8 +32,6 @@ joystick on a laptop over Wi-Fi.
 - **How we still meet the brief:** the Pi plays the role of the "PC": a ROS 2 Python node takes a `Twist` and talks to the
   microcontroller with pyserial. The serial protocol doesn't depend on the board, so switching to USB (`/dev/ttyACM0`) or
   an Uno needs no Python changes.
-- **Status:** ⚠️ confirm with Dr. Haitham **before buying hardware**.
-
 ---
 
 ## 2. Hardware
@@ -203,21 +201,6 @@ Alongside every stage:
 
 **Priority rule:** the graded course requirements (stages 1–2, kinematics, URDF, report) come before anything else.
 Don't let SLAM work put the demo at risk.
-
-### Open items
-
-- [ ] Get instructor approval for Pi + STM32 + UART (fallback: USB CDC or an Uno)
-- [ ] Measure the real wheel radius, half length, half width and encoder ticks per revolution
-- [ ] Choose the firmware toolchain (STM32CubeIDE HAL or PlatformIO)
-- [ ] STM32 application: encoder timers, PWM, PID, DMA UART, HELLO handshake, watchdog, STATUS
-- [ ] ROS 2 packages: kinematics, serial protocol, bridge node, URDF, launch files
-- [ ] Confirm the joystick axis and button mapping (`ros2 topic echo /joy`)
-- [ ] Gazebo simulation with a Mecanum drive plugin, LiDAR and IMU
-- [ ] Stage 2: IMU packet definition, `robot_localization` EKF config
-- [ ] Report: kinematic derivation, design choices, testing and calibration procedure
-- [ ] Fill in team roles below
-
----
 
 ## 7. Planned repository layout
 
