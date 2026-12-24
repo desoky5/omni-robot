@@ -39,6 +39,27 @@ flowchart LR
 
 Agree together before changing: the shared interface (section 3), the pin map (section 5), and anything in the serial protocol.
 
+### Files and owners
+
+Planned files, inside `firmware/stm32/`. None of them exist yet. Each `.c` module has a matching `.h` with the same owner.
+
+| File | What it does | Owner |
+|---|---|---|
+| `protocol.c` | Builds and reads message frames, checks the CRC | Omar |
+| `uart_link.c` | Sends and receives bytes over UART with DMA | Omar |
+| `comms.c` | Handles commands, sends feedback, detects the 200 ms timeout | Omar |
+| `tests/test_protocol.c` | Tests the frames on a PC | Omar |
+| CubeMX `.ioc` file | Pins, timers and UART setup | Omar |
+| `motor.c` | PWM, direction and stop | Malak |
+| `encoder.c` | Tick counts and measured speed | Malak |
+| `pid.c` | PID calculation for one wheel | Malak |
+| `wheel_control.c` | Runs the PID loop on all 4 wheels | Malak |
+| `robot_config.h` | Wheel order, units, limits, ticks per revolution | Both |
+| `main.c` | Starts everything and connects the two parts | Both |
+
+Only Omar edits the `.ioc` file and regenerates code from it. Malak tells Omar which timers and pins the motors and encoders
+need.
+
 ## 3. Where the two parts meet
 
 Only this data crosses between the two parts. Every array uses the same wheel order: **FL, FR, RL, RR** **[Spec]**.
@@ -151,5 +172,5 @@ git push
 ```
 
 - Pull before you start and push small commits, since you both share this branch.
-- Avoid editing the same file at the same time. The CubeMX `.ioc` file is hard to merge, so tell each other before changing it.
+- Avoid editing the same file at the same time. The CubeMX `.ioc` file is hard to merge, so only Omar changes it.
 - `firmware` goes into `main` through a pull request once the two parts work together.
