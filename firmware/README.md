@@ -4,7 +4,7 @@ Shared working notes for **Omar** and **Malak Boshra**. The [root README](../REA
 covers only what runs on the STM32, who does what, and where the two parts meet.
 
 Labels used below: **[Spec]** is already written in the root README. **[Proposal]** is a suggestion neither of you has
-agreed yet. **[Open]** needs a decision.
+agreed yet. Section 6 lists the decisions, made and still open.
 
 ## 1. What the firmware does
 
@@ -66,7 +66,7 @@ Only this data crosses between the two parts. Every array uses the same wheel or
 
 | Data | From → to | Type | Unit |
 |---|---|---|---|
-| Target wheel speed | Omar → Malak | 4 × `float` | **[Open]** RPM or rad/s, see section 6 |
+| Target wheel speed | Omar → Malak | 4 × `float` | rad/s, at the wheel |
 | Measured wheel speed | Malak → Omar | 4 × `float` | Same unit as the target |
 | Encoder ticks, running total | Malak → Omar | 4 × `int32_t` | ticks |
 | Stop | Omar → Malak | call | Motors go to zero |
@@ -130,7 +130,7 @@ PID at about 200 Hz, motor PWM at about 20 kHz. The motor driver is only an exam
 
 | # | Question | Who | Notes |
 |---|---|---|---|
-| 1 | RPM or rad/s on the serial link? | Both | Omar described RPM; the protocol in the root README says rad/s. Proposal: keep rad/s on the link, because the ROS side uses it, and convert inside the PID if RPM is easier for tuning. `rad/s = RPM × 2π / 60` |
+| 1 | RPM or rad/s on the serial link? | Both | **Chosen:** rad/s, to match the protocol and ROS 2. Malak can convert to RPM inside the PID: `RPM = rad/s × 60 / (2π)` |
 | 2 | What does "odometry" on the serial link contain? | Omar | The root README sends ticks and wheel speeds, and the Pi computes the robot's x, y and heading. Proposal: keep that |
 | 3 | Is the STM32 accepted instead of the Arduino Uno? | Omar | **Decided:** yes, approved |
 | 4 | Motor driver model | Malak | Decides the direction pins and PWM wiring |
@@ -140,7 +140,7 @@ PID at about 200 Hz, motor PWM at about 20 kHz. The motor driver is only an exam
 
 ## 7. Suggested order of work **[Proposal]**
 
-1. **Together:** settle points 1 and 7, and confirm the pin map.
+1. **Together:** settle point 7 and confirm the pin map.
 2. **Omar:** frames in and out with fake encoder data. **Malak:** one motor with encoder and PID, then all four.
 3. **Together:** join the two parts with the wheels **off the ground**. Check wheel order, signs, and the 200 ms stop by
    unplugging the serial cable.

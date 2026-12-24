@@ -22,7 +22,7 @@ so every part is designed to run several robots at once.
 
 Grading: kinematic analysis, mechanical robustness, control reliability, documentation, oral demo.
 
-### Where we depart from the brief (STM32 approved by the instructor)
+### Where we depart from the brief (approved by the instructor)
 
 The brief says *laptop → USB cable → Arduino Uno*. We use **Raspberry Pi (on the robot) → UART → STM32F401**, with the
 joystick on a laptop over Wi-Fi.
