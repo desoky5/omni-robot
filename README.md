@@ -178,7 +178,25 @@ vy = r/4      · (−ω_FL + ω_FR + ω_RL − ω_RR)
 
 - When a command exceeds the wheel speed limit, all four wheel speeds are scaled by the same factor, so the direction of
   motion is kept.
-- If the robot strafes the wrong way, the rollers are in the O layout: fix the hardware or the mapping.
+- If the robot strafes the wrong way and barely rotates, the rollers are in the O layout. Fix the hardware: swap the left
+  and right wheels at the front, and do the same at the back. Don't try to fix it in software: in the O layout the
+  rotation term becomes `lx − ly` instead of `lx + ly`, so the robot has little or no turning power.
+
+Rollers in the X layout, **seen from above**. The slashes are the rollers on top of each wheel, and they point toward the
+robot's centre:
+
+```
+          front (x)
+      FL             FR
+     [\\]-----------[//]
+       |             |
+(y)    |      +      |
+left   |             |
+     [//]-----------[\\]
+      RL             RR
+```
+
+The rollers touching the ground slant the opposite way, so always check from above.
 
 ---
 
