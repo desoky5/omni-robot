@@ -4,7 +4,7 @@ Shared working notes for **Omar** and **Malak Boshra**. The [root README](../REA
 covers only what runs on the STM32, who does what, and where the two parts meet.
 
 Labels used below: **[Spec]** is already written in the root README. **[Proposal]** is a suggestion neither of you has
-agreed yet. **[Open]** needs a decision.
+agreed yet. Section 6 lists the decisions, made and still open.
 
 ## 1. What the firmware does
 
@@ -39,13 +39,34 @@ flowchart LR
 
 Agree together before changing: the shared interface (section 3), the pin map (section 5), and anything in the serial protocol.
 
+### Files and owners
+
+Planned files, inside `firmware/stm32/`. None of them exist yet. Each `.c` module has a matching `.h` with the same owner.
+
+| File | What it does | Owner |
+|---|---|---|
+| `protocol.c` | Builds and reads message frames, checks the CRC | Omar |
+| `uart_link.c` | Sends and receives bytes over UART with DMA | Omar |
+| `comms.c` | Handles commands, sends feedback, detects the 200 ms timeout | Omar |
+| `tests/test_protocol.c` | Tests the frames on a PC | Omar |
+| CubeMX `.ioc` file | Pins, timers and UART setup | Omar |
+| `motor.c` | PWM, direction and stop | Malak |
+| `encoder.c` | Tick counts and measured speed | Malak |
+| `pid.c` | PID calculation for one wheel | Malak |
+| `wheel_control.c` | Runs the PID loop on all 4 wheels | Malak |
+| `robot_config.h` | Wheel order, units, limits, ticks per revolution | Both |
+| `main.c` | Starts everything and connects the two parts | Both |
+
+Only Omar edits the `.ioc` file and regenerates code from it. Malak tells Omar which timers and pins the motors and encoders
+need.
+
 ## 3. Where the two parts meet
 
 Only this data crosses between the two parts. Every array uses the same wheel order: **FL, FR, RL, RR** **[Spec]**.
 
 | Data | From → to | Type | Unit |
 |---|---|---|---|
-| Target wheel speed | Omar → Malak | 4 × `float` | **[Open]** RPM or rad/s, see section 6 |
+| Target wheel speed | Omar → Malak | 4 × `float` | rad/s, at the wheel |
 | Measured wheel speed | Malak → Omar | 4 × `float` | Same unit as the target |
 | Encoder ticks, running total | Malak → Omar | 4 × `int32_t` | ticks |
 | Stop | Omar → Malak | call | Motors go to zero |
@@ -72,7 +93,7 @@ void encoders_get_speed(float speed[4]);
 
 The full definition is in [section 4 of the root README](../README.md#4-pi--stm32-serial-protocol-v1). In short:
 
-- UART at 460800 baud, DMA receive with idle-line interrupt.
+- UART at 115200 baud, DMA receive with idle-line interrupt.
 - Frame: `AA 55 | TYPE | LEN | PAYLOAD | CRC16`, little endian.
 - `CMD_WHEEL_VEL` (Pi to STM32) arrives at 50 Hz with 4 target speeds. `FEEDBACK` (STM32 to Pi) goes out at 100 Hz with
   time, 4 tick counts and 4 measured speeds.
@@ -109,9 +130,9 @@ PID at about 200 Hz, motor PWM at about 20 kHz. The motor driver is only an exam
 
 | # | Question | Who | Notes |
 |---|---|---|---|
-| 1 | RPM or rad/s on the serial link? | Both | Omar described RPM; the protocol in the root README says rad/s. Proposal: keep rad/s on the link, because the ROS side uses it, and convert inside the PID if RPM is easier for tuning. `rad/s = RPM × 2π / 60` |
+| 1 | RPM or rad/s on the serial link? | Both | **Chosen:** rad/s, to match the protocol and ROS 2. Malak can convert to RPM inside the PID: `RPM = rad/s × 60 / (2π)` |
 | 2 | What does "odometry" on the serial link contain? | Omar | The root README sends ticks and wheel speeds, and the Pi computes the robot's x, y and heading. Proposal: keep that |
-| 3 | Is the STM32 accepted instead of the Arduino Uno? | Omar | The brief names an Uno; the root README says approval is pending |
+| 3 | Is the STM32 accepted instead of the Arduino Uno? | Omar | **Decided:** yes, approved |
 | 4 | Motor driver model | Malak | Decides the direction pins and PWM wiring |
 | 5 | Encoder ticks per wheel revolution, gear ratio, encoder voltage | Malak | Measure ticks by turning a wheel by hand. The Pi also needs this number for odometry |
 | 6 | Maximum wheel speed under load | Malak | The Pi needs it to limit commands |
@@ -119,7 +140,7 @@ PID at about 200 Hz, motor PWM at about 20 kHz. The motor driver is only an exam
 
 ## 7. Suggested order of work **[Proposal]**
 
-1. **Together:** settle points 1 and 7, and confirm the pin map.
+1. **Together:** settle point 7 and confirm the pin map.
 2. **Omar:** frames in and out with fake encoder data. **Malak:** one motor with encoder and PID, then all four.
 3. **Together:** join the two parts with the wheels **off the ground**. Check wheel order, signs, and the 200 ms stop by
    unplugging the serial cable.
@@ -151,5 +172,5 @@ git push
 ```
 
 - Pull before you start and push small commits, since you both share this branch.
-- Avoid editing the same file at the same time. The CubeMX `.ioc` file is hard to merge, so tell each other before changing it.
+- Avoid editing the same file at the same time. The CubeMX `.ioc` file is hard to merge, so only Omar changes it.
 - `firmware` goes into `main` through a pull request once the two parts work together.

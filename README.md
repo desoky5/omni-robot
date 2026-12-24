@@ -22,7 +22,7 @@ so every part is designed to run several robots at once.
 
 Grading: kinematic analysis, mechanical robustness, control reliability, documentation, oral demo.
 
-### Where we depart from the brief (pending instructor approval)
+### Where we depart from the brief (approved by the instructor)
 
 The brief says *laptop → USB cable → Arduino Uno*. We use **Raspberry Pi (on the robot) → UART → STM32F401**, with the
 joystick on a laptop over Wi-Fi.
@@ -53,7 +53,7 @@ joystick on a laptop over Wi-Fi.
 |---|---|
 | Encoders FL, FR, RL, RR | TIM1, TIM2 (32-bit), TIM3, TIM4 in encoder mode (TIM5 spare) |
 | Motor PWM ×4 (~20 kHz) | TIM9 CH1/CH2, TIM10, TIM11; direction pins on GPIO |
-| Link to the Pi | USART, DMA RX with idle-line interrupt, 460800 baud |
+| Link to the Pi | USART, DMA RX with idle-line interrupt, 115200 baud |
 | IMU (stage 2) | I2C1 |
 
 5 V encoder signals need 5 V-tolerant (FT) pins or level shifting (the STM32 is 3.3 V).
@@ -90,7 +90,7 @@ flowchart TB
     TTJ -- "robot1/cmd_vel_joy (Wi-Fi, DDS)" --> MUX
     NAV -- "robot1/cmd_vel_nav" --> MUX
     MUX -- "robot1/cmd_vel (Twist)" --> BR
-    BR -- "UART 460800 · CMD_WHEEL_VEL 50 Hz" --> PID
+    BR -- "UART 115200 · CMD_WHEEL_VEL 50 Hz" --> PID
     PID --> MOT
     ENC -- "FEEDBACK 100 Hz" --> ODOM
     ODOM -- "robot1/odom, TF odom→base_link" --> RVIZ
@@ -106,7 +106,7 @@ Gamepad → Laptop: joy_node → teleop_twist_joy → robot1/cmd_vel_joy
             ▼
 Pi:  twist_mux (joystick priority 100, nav 10, e-stop lock 255) → robot1/cmd_vel
      → omni_base_bridge: Mecanum IK → scale to wheel limit → pyserial
-            │ UART 460800, framed packets + CRC16
+            │ UART 115200, framed packets + CRC16
             ▼
 STM32: PID per wheel, encoders → FEEDBACK packets back to the Pi
             ▼
@@ -178,7 +178,25 @@ vy = r/4      · (−ω_FL + ω_FR + ω_RL − ω_RR)
 
 - When a command exceeds the wheel speed limit, all four wheel speeds are scaled by the same factor, so the direction of
   motion is kept.
-- If the robot strafes the wrong way, the rollers are in the O layout: fix the hardware or the mapping.
+- If the robot strafes the wrong way and barely rotates, the rollers are in the O layout. Fix the hardware: swap the left
+  and right wheels at the front, and do the same at the back. Don't try to fix it in software: in the O layout the
+  rotation term becomes `lx − ly` instead of `lx + ly`, so the robot has little or no turning power.
+
+Rollers in the X layout, **seen from above**. The slashes are the rollers on top of each wheel, and they point toward the
+robot's centre:
+
+```
+          front (x)
+      FL             FR
+     [\\]-----------[//]
+       |             |
+(y)    |      +      |
+left   |             |
+     [//]-----------[\\]
+      RL             RR
+```
+
+The rollers touching the ground slant the opposite way, so always check from above.
 
 ---
 
