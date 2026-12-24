@@ -93,7 +93,7 @@ void encoders_get_speed(float speed[4]);
 
 The full definition is in [section 4 of the root README](../README.md#4-pi--stm32-serial-protocol-v1). In short:
 
-- UART at 460800 baud, DMA receive with idle-line interrupt.
+- UART at 115200 baud, DMA receive with idle-line interrupt.
 - Frame: `AA 55 | TYPE | LEN | PAYLOAD | CRC16`, little endian.
 - `CMD_WHEEL_VEL` (Pi to STM32) arrives at 50 Hz with 4 target speeds. `FEEDBACK` (STM32 to Pi) goes out at 100 Hz with
   time, 4 tick counts and 4 measured speeds.
@@ -132,7 +132,7 @@ PID at about 200 Hz, motor PWM at about 20 kHz. The motor driver is only an exam
 |---|---|---|---|
 | 1 | RPM or rad/s on the serial link? | Both | Omar described RPM; the protocol in the root README says rad/s. Proposal: keep rad/s on the link, because the ROS side uses it, and convert inside the PID if RPM is easier for tuning. `rad/s = RPM × 2π / 60` |
 | 2 | What does "odometry" on the serial link contain? | Omar | The root README sends ticks and wheel speeds, and the Pi computes the robot's x, y and heading. Proposal: keep that |
-| 3 | Is the STM32 accepted instead of the Arduino Uno? | Omar | The brief names an Uno; the root README says approval is pending |
+| 3 | Is the STM32 accepted instead of the Arduino Uno? | Omar | **Decided:** yes, approved |
 | 4 | Motor driver model | Malak | Decides the direction pins and PWM wiring |
 | 5 | Encoder ticks per wheel revolution, gear ratio, encoder voltage | Malak | Measure ticks by turning a wheel by hand. The Pi also needs this number for odometry |
 | 6 | Maximum wheel speed under load | Malak | The Pi needs it to limit commands |
