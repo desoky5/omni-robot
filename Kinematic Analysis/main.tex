@@ -1,0 +1,223 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue}
+\usetikzlibrary{patterns}
+ 
+\titleformat{\section}{\normalfont\Large\bfseries\color{NavyBlue}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{Cerulean}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{Turquoise}}{\thesubsubsection.}{0.5em}{}
+ 
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+  numbers=left,numberstyle=\tiny,keywordstyle=\color{NavyBlue},
+  commentstyle=\color{OliveGreen},showstringspaces=false}
+ 
+% Include a source file if it is in the project, otherwise show a reminder
+\newcommand{\codefile}[2]{\IfFileExists{#2}{\lstinputlisting[language=#1]{#2}}%
+  {\fbox{Upload \texttt{\detokenize{#2}} to the project to list it here.}}}
+% Include a figure if it exists, otherwise show a placeholder box
+\newcommand{\photo}[1]{\IfFileExists{#1}{\includegraphics[width=0.8\linewidth]{#1}}%
+  {\fbox{\parbox[c][5cm][c]{0.8\linewidth}{\centering Add \texttt{\detokenize{#1}}}}}}
+ 
+\begin{document}
+\begin{titlepage}
+    \centering
+    % Logo and university
+    \IfFileExists{image.png}{\includegraphics[width=\linewidth,height=0.18\textheight,keepaspectratio]{image.png}\par\vspace{0.6cm}}{}
+    {\Large\bfseries Egypt-Japan University of Science and Technology\par}
+    \vspace{0.2cm}
+    {\large Faculty of Engineering\par}
+    {\large Mechatronics (MTE) Program\par}
+ 
+    \vfill
+ 
+    % Project title
+    {\color{NavyBlue}\rule{\linewidth}{1.5pt}\par}
+    \vspace{0.5cm}
+    {\Huge\bfseries\color{NavyBlue} 4-Wheel Mecanum Mobile Robot\par}
+    \vspace{0.4cm}
+    {\large Mobile Robots (MTE 431) \quad\textbullet\quad Fall 2026\par}
+    \vspace{0.4cm}
+    {\color{NavyBlue}\rule{\linewidth}{1.5pt}\par}
+ 
+    \vfill
+ 
+    % Team
+    {\large\bfseries Prepared by\par}
+    \vspace{0.3cm}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabularx}{0.75\linewidth}{Xr}
+        \toprule
+        \textbf{Student Name} & \textbf{Student ID} \\
+        \midrule
+        Abdulrahman Omar Kamel & 120230088 \\
+        Youssef Mekky          & 120230017 \\
+        Omar Mostafa Desokey   & 120230086 \\
+        Ahmed Alaa             & 120230089 \\
+        Malaak Boshra          & 120230099 \\
+        Ahmed Fikry            & 120230137 \\
+        \bottomrule
+    \end{tabularx}
+ 
+    \vfill
+ 
+    % Supervisors
+    {\large\bfseries Supervised by\par}
+    \vspace{0.2cm}
+    Prof. Haitham El-Hussieny\par
+    Eng. Heba Abokhalil\par
+ 
+    \vfill
+ 
+    {\large \today\par}
+\end{titlepage}
+
+\section{Kinematic Analysis}
+
+\subsection{Schematic}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=1]
+  % Inertial frame
+  \draw[->] (-0.5,0) -- (11,0) node[below] {$x_I$};
+  \draw[->] (0,-0.5) -- (0,9) node[left] {$y_I$};
+
+  % Robot frame: origin at (5,4.5), heading 40 degrees
+  \begin{scope}[shift={(5,4.5)}, rotate=40]
+    \def\L{2.0}
+    \def\W{1.85}
+    \draw[thick] (-\L,-\W) rectangle (\L,\W);
+    \draw[->] (0,0) -- (4.3,0) node[right] {$x_R$};
+    \draw[->] (0,0) -- (0,4.0) node[above] {$y_R$};
+
+    % Wheels and their rolling direction
+    \foreach \x/\y/\n in {\L/\W/1, -\L/\W/2, -\L/-\W/3, \L/-\W/4}{
+      \draw[fill=white] (\x-0.4,\y-0.18) rectangle (\x+0.4,\y+0.18);
+      \draw[pattern=north east lines] (\x-0.4,\y-0.18) rectangle (\x+0.4,\y+0.18);
+      \draw[->, thick] (\x+0.4,\y) -- (\x+1.2,\y);
+      \node[fill=white, inner sep=1pt] at (\x,\y-0.5) {\n};
+    }
+
+    % d, alpha_1, beta_1
+    \draw[thick] (0,0) -- node[above left, inner sep=1pt] {$d$} (\L,\W);
+    \draw[dashed] (\L,\W) -- ++(42.8:1.7);
+    \draw (0.8,0) arc (0:42.8:0.8);
+    \node at (21:1.15) {$\alpha_1$};
+    \draw (\L,\W) -- ++(0,1.5); % wheel 1 axle
+    \draw (\L,\W) ++(42.8:1.0) arc (42.8:90:1.0);
+    \node at ([shift={(66:1.4)}]\L,\W) {$\beta_1$};
+
+    % Dimensions
+    \draw[<->] (-\L,\W+0.8) -- node[fill=white] {$2L$} (\L,\W+0.8);
+    \draw[<->] (\L+1.6,-\W) -- node[fill=white] {$2W$} (\L+1.6,\W);
+  \end{scope}
+
+  % Heading angle theta
+  \draw[dashed] (5,4.5) -- (7.2,4.5);
+  \draw (6.3,4.5) arc (0:40:1.3);
+  \node at ([shift={(20:1.65)}]5,4.5) {$\theta$};
+\end{tikzpicture}
+\caption{Robot geometry and frames. Wheels: 1 front-left, 2 rear-left, 3 rear-right, 4 front-right.}
+\end{figure}
+
+\subsection{Parameters}
+With $2L = 216.31$ mm and $2W = 200.83$ mm and $r = 40$ mm:
+\begin{equation*}
+d=\sqrt{L^2+W^2}=147.58\ \text{mm}, \qquad
+\alpha_1=\tan^{-1}\!\left(\frac{W}{L}\right)=42.87^\circ
+\end{equation*}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccccc}
+\hline
+Wheel & $\alpha_i$ & $\beta_i$ & $\gamma_i$ & $\alpha_i+\beta_i+\gamma_i$ \\
+\hline
+1 & $\alpha_1$              & $90^\circ-\alpha_1$  & $-45^\circ$ & $45^\circ$ \\
+2 & $180^\circ-\alpha_1$    & $-90^\circ+\alpha_1$ & $45^\circ$  & $135^\circ$ \\
+3 & $180^\circ+\alpha_1$    & $-90^\circ-\alpha_1$ & $-45^\circ$ & $45^\circ$ \\
+4 & $360^\circ-\alpha_1$    & $90^\circ+\alpha_1$  & $45^\circ$  & $495^\circ \equiv 135^\circ$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Rolling Constraint}
+For each wheel, with wheel radius $r$:
+\begin{equation*}
+\begin{bmatrix}
+\sin(\alpha_i+\beta_i+\gamma_i) & -\cos(\alpha_i+\beta_i+\gamma_i) & -d\cos(\beta_i+\gamma_i)
+\end{bmatrix}
+R(\theta)\,\dot{\xi}_I - r\,\dot{\varphi}_i\cos\gamma_i = 0
+\end{equation*}
+
+
+\subsection{Inverse Kinematics}
+
+\begin{equation*}
+\begin{bmatrix}r\cos(-45)\cdot\dot{\varphi}_1\\ r\cos(45)\cdot\dot{\varphi}_2\\ r\cos(-45)\cdot\dot{\varphi}_3\\ r\cos(45)\cdot\dot{\varphi}_4\end{bmatrix}
+=
+\begin{bmatrix}
+\sin(45) & -\cos(45) & -d\cos(45-\alpha_1)\\
+\sin(135) & -\cos(135) & -d\cos(\alpha_1-45)\\
+\sin(45) & -\cos(45) & -d\cos(-135-\alpha_1)\\
+\sin(135) & -\cos(135) & -d\cos(\alpha_1+135)
+\end{bmatrix}
+\begin{bmatrix}\dot{x}_R\\ \dot{y}_R\\ \dot{\theta}\end{bmatrix}
+\end{equation*}
+
+Note that $\sqrt{2}\,d\cos(45^\circ-\alpha_1) = L+W = 208.57$ mm.
+
+\begin{equation*}
+\therefore \begin{bmatrix}\dot{\varphi}_1\\ \dot{\varphi}_2\\ \dot{\varphi}_3\\ \dot{\varphi}_4\end{bmatrix}
+=\frac{1}{r}
+\begin{bmatrix}
+1 & -1 & -(L+W)\\
+1 & \phantom{-}1 & -(L+W)\\
+1 & -1 & \phantom{-}(L+W)\\
+1 & \phantom{-}1 & \phantom{-}(L+W)
+\end{bmatrix}
+\begin{bmatrix}\dot{x}_R\\ \dot{y}_R\\ \dot{\theta}_R\end{bmatrix}
+\end{equation*}
+
+\[
+\therefore \dot{\varphi}_1 = \frac{1}{r}(\dot{x}_R - \dot{y}_R - (L+W)\dot{\theta}_R)
+\]
+
+\[
+\therefore \dot{\varphi}_2 = \frac{1}{r}(\dot{x}_R + \dot{y}_R - (L+W)\dot{\theta}_R)
+\]
+\[
+\therefore \dot{\varphi}_3 = \frac{1}{r}(\dot{x}_R - \dot{y}_R + (L+W)\dot{\theta}_R)
+\]
+\[
+\therefore \dot{\varphi}_4 = \frac{1}{r}(\dot{x}_R + \dot{y}_R + (L+W)\dot{\theta}_R)
+\]
+where $\dot{x}_R$ is the Longitudinal Velocity, $\dot{y}_R$ is the Transversal Velocity, and $\dot{\theta}_R$ is the Angular velocity of the robot.
+
+\subsection{Forward Kinematics}
+
+Solving the four equations we have that:
+
+\[
+\dot{x}_R = \frac{r(\dot{\varphi}_1+ \dot{\varphi}_2+ \dot{\varphi}_3 +\dot{\varphi}_4)}{4}
+\]
+
+\[
+\dot{y}_R = \frac{r(-\dot{\varphi}_1+ \dot{\varphi}_2- \dot{\varphi}_3 +\dot{\varphi}_4)}{4}
+\]
+
+\[
+\dot{\theta}_R = \frac{r(-\dot{\varphi}_1- \dot{\varphi}_2 +\dot{\varphi}_3 +\dot{\varphi}_4)}{4(L+W)}
+\]
+
+\[\therefore \begin{bmatrix}\dot{x}_R\\ \dot{y}_R\\ \dot{\theta}_R\end{bmatrix} = \displaystyle \begin{bmatrix}\displaystyle \frac{r(\dot{\varphi}_1+ \dot{\varphi}_2+ \dot{\varphi}_3 +\dot{\varphi}_4)}{4}\\\displaystyle  \frac{r(-\dot{\varphi}_1+ \dot{\varphi}_2- \dot{\varphi}_3 +\dot{\varphi}_4)}{4}\\\displaystyle  \frac{r(-\dot{\varphi}_1- \dot{\varphi}_2 +\dot{\varphi}_3 +\dot{\varphi}_4)}{4(L+W)}\end{bmatrix}\]
+
+\end{document}
