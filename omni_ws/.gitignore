@@ -1,0 +1,10 @@
+# Python environment
+.venv/
+mobile_robots/
+__pycache__/
+*.pyc
+
+# ROS 2 build output
+build/
+install/
+log/
