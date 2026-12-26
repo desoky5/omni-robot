@@ -1,0 +1,122 @@
+<?xml version="1.0" ?>
+<robot name="mb" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:property name="wheel_radius" value="0.04"/>
+
+<xacro:include filename="$(find mb_description)/urdf/materials.xacro" />
+<!-- ros2_control disabled: the Gazebo mecanum plugin drives the wheels
+<xacro:include filename="$(find mb_description)/urdf/mb.ros2control" /> -->
+<xacro:include filename="$(find mb_description)/urdf/mb.gazebo" />
+
+<link name="base_link">
+  <inertial>
+    <origin xyz="-0.053283 -0.003108 0.056206" rpy="0 0 0"/>
+    <mass value="13.585748"/>
+    <inertia ixx="0.066308" iyy="0.145215" izz="0.186933" ixy="-9.2e-05" iyz="4e-06" ixz="-0.000926"/>
+  </inertial>
+  <visual>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/></geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/></geometry>
+  </collision>
+</link>
+
+<link name="wheel1_1">
+  <inertial>
+    <origin xyz="-0.000041 0.012469 -0.000098" rpy="0 0 0"/>
+    <mass value="0.971792"/>
+    <inertia ixx="0.000437" iyy="0.00063" izz="0.000434" ixy="-1e-06" iyz="1e-06" ixz="-1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.075285 -0.110291 -0.038951" rpy="0 0 0"/>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/wheel1_1.stl" scale="0.001 0.001 0.001"/></geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0 0.012469 0" rpy="0 0 0"/>
+    <geometry><sphere radius="${wheel_radius}"/></geometry>
+  </collision>
+</link>
+
+<joint name="wheel1_joint" type="continuous">
+  <origin xyz="0.075285 0.110291 0.038951" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="wheel1_1"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+<link name="wheel2_1">
+  <inertial>
+    <origin xyz="-0.000041 0.025829 -0.000098" rpy="0 0 0"/>
+    <mass value="0.971792"/>
+    <inertia ixx="0.000437" iyy="0.00063" izz="0.000434" ixy="-1e-06" iyz="1e-06" ixz="-1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.141384 -0.095931 -0.038951" rpy="0 0 0"/>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/wheel2_1.stl" scale="0.001 0.001 0.001"/></geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0 0.025829 0" rpy="0 0 0"/>
+    <geometry><sphere radius="${wheel_radius}"/></geometry>
+  </collision>
+</link>
+
+<joint name="wheel2_joint" type="continuous">
+  <origin xyz="-0.141384 0.095931 0.038951" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="wheel2_1"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+<link name="wheel3_1">
+  <inertial>
+    <origin xyz="0.000042 -0.025829 -0.000098" rpy="0 0 0"/>
+    <mass value="0.971792"/>
+    <inertia ixx="0.000437" iyy="0.00063" izz="0.000434" ixy="-1e-06" iyz="-1e-06" ixz="1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.141384 0.102069 -0.038951" rpy="0 0 0"/>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/wheel3_1.stl" scale="0.001 0.001 0.001"/></geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0 -0.025829 0" rpy="0 0 0"/>
+    <geometry><sphere radius="${wheel_radius}"/></geometry>
+  </collision>
+</link>
+
+<joint name="wheel3_joint" type="continuous">
+  <origin xyz="-0.141384 -0.102069 0.038951" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="wheel3_1"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+<link name="wheel4_1">
+  <inertial>
+    <origin xyz="0.000042 -0.026029 -0.000098" rpy="0 0 0"/>
+    <mass value="0.971792"/>
+    <inertia ixx="0.000437" iyy="0.00063" izz="0.000434" ixy="-1e-06" iyz="-1e-06" ixz="1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.075285 0.102069 -0.038951" rpy="0 0 0"/>
+    <geometry><mesh filename="file://$(find mb_description)/meshes/wheel4_1.stl" scale="0.001 0.001 0.001"/></geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0 -0.026029 0" rpy="0 0 0"/>
+    <geometry><sphere radius="${wheel_radius}"/></geometry>
+  </collision>
+</link>
+
+<joint name="wheel4_joint" type="continuous">
+  <origin xyz="0.075285 -0.102069 0.038951" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="wheel4_1"/>
+  <axis xyz="0 1 0"/>
+</joint>
+
+</robot>

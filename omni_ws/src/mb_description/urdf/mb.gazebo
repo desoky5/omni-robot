@@ -1,0 +1,41 @@
+<?xml version="1.0" ?>
+<robot name="mb" xmlns:xacro="http://www.ros.org/wiki/xacro" xmlns:gz="http://gazebosim.org/schema">
+
+<gazebo reference="wheel1_1">
+  <mu1>1.0</mu1>
+  <mu2>0</mu2>
+  <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1>
+</gazebo>
+
+<gazebo reference="wheel2_1">
+  <mu1>1.0</mu1>
+  <mu2>0</mu2>
+  <fdir1 gz:expressed_in="base_link">1 1 0</fdir1>
+</gazebo>
+
+<gazebo reference="wheel3_1">
+  <mu1>1.0</mu1>
+  <mu2>0</mu2>
+  <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1>
+</gazebo>
+
+<gazebo reference="wheel4_1">
+  <mu1>1.0</mu1>
+  <mu2>0</mu2>
+  <fdir1 gz:expressed_in="base_link">1 1 0</fdir1>
+</gazebo>
+
+<gazebo>
+  <plugin filename="gz-sim-mecanum-drive-system" name="gz::sim::systems::MecanumDrive">
+    <front_left_joint>wheel1_joint</front_left_joint>
+    <front_right_joint>wheel4_joint</front_right_joint>
+    <back_left_joint>wheel2_joint</back_left_joint>
+    <back_right_joint>wheel3_joint</back_right_joint>
+    <wheel_separation>0.20083</wheel_separation>
+    <wheelbase>0.216</wheelbase>
+    <wheel_radius>${wheel_radius}</wheel_radius>
+    <topic>cmd_vel</topic>
+  </plugin>
+</gazebo>
+
+</robot>
