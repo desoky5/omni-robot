@@ -1,6 +1,6 @@
 from setuptools import find_packages, setup
 
-package_name = 'joy-stick_pkg'
+package_name = 'joy_stick_pkg'
 
 setup(
     name=package_name,
@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'joy_stick_node = joy_stick_pkg.contoller:main'
         ],
     },
 )
