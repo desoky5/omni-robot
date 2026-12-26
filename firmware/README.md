@@ -41,14 +41,17 @@ Agree together before changing: the shared interface (section 3), the pin map (s
 
 ### Files and owners
 
-Planned files, inside `firmware/stm32/`. None of them exist yet. Each `.c` module has a matching `.h` with the same owner.
+Inside `firmware/stm32/`, which is the full CubeIDE project (`omni_firmware.ioc`). `wheel_test/` is a separate motor-only
+test project. Each `.c` module has a matching `.h` with the same owner.
 
 | File | What it does | Owner |
 |---|---|---|
 | `protocol.c` | Builds and reads message frames, checks the CRC | Omar |
 | `uart_link.c` | Sends and receives bytes over UART with DMA | Omar |
 | `comms.c` | Handles commands, sends feedback, detects the 200 ms timeout | Omar |
-| `tests/test_protocol.c` | Tests the frames on a PC | Omar |
+| `tests/test_protocol.c`, `test_uart_link.c`, `test_comms.c` | PC tests for the three modules above | Omar |
+| `tests/pi_link_test.py` | Talks to the STM32 from the Pi and checks the link rules | Omar |
+| `tests/sim_stm32.c` | A simulated STM32 on a PC, for trying the Pi side without hardware | Omar |
 | CubeMX `.ioc` file | Pins, timers and UART setup | Omar |
 | `motor.c` | PWM, direction and stop | Malak |
 | `encoder.c` | Tick counts and measured speed | Malak |
@@ -103,6 +106,17 @@ The full definition is in [section 4 of the root README](../README.md#4-pi--stm3
 
 **Safety:** motors go to zero if no CRC-valid command arrives for **200 ms**. **[Proposal]** Omar's code detects the timeout
 and calls `motors_stop()`; Malak's code makes the stop work. Test this together before the robot drives on the ground.
+
+### Testing the link on the board
+
+**Not done yet:** so far the link has only been tested on a PC. The command for each PC test is at the top of its file.
+
+1. Disconnect the motor battery. Program the board with an ST-Link, and leave the board's USB cable unplugged.
+2. Connect the Pi: pin 8 (TX) to PA12, pin 10 (RX) to PA11, pin 6 to GND. Set up the Pi UART as in the root README.
+3. On the Pi, run `python3 pi_link_test.py /dev/serial0 --check`. Every line must say `PASS`. The motors stay at zero.
+4. Run it without `--check` and turn each wheel forward by hand. Only that wheel's ticks must change, and they must go up.
+5. Do Malak's bring-up steps in `stm32/NOTES.md`, then try `--speed 2 2 2 2` with the wheels **off the ground**.
+6. While the wheels turn, unplug the Pi's TX wire: they must stop within 200 ms.
 
 ## 5. Hardware
 
