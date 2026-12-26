@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "comms.h"
 #include "wheel_control.h"
 
 /* USER CODE END Includes */
@@ -118,6 +119,7 @@ int main(void)
   MX_USART6_UART_Init();
   /* USER CODE BEGIN 2 */
   if (!wheel_control_init()) Error_Handler();
+  if (!comms_init()) Error_Handler();
 
   /* USER CODE END 2 */
 
@@ -128,7 +130,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    wheel_control_poll();             /* targets are 0, so motors stay off */
+    comms_poll();
+    wheel_control_poll();
   }
   /* USER CODE END 3 */
 }

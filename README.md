@@ -53,7 +53,7 @@ joystick on a laptop over Wi-Fi.
 |---|---|
 | Encoders FL, FR, RL, RR | TIM1, TIM2 (32-bit), TIM3, TIM4 in encoder mode (TIM5 spare) |
 | Motor PWM ×4 (~20 kHz) | TIM9 CH1/CH2, TIM10, TIM11; direction pins on GPIO |
-| Link to the Pi | USART, DMA RX with idle-line interrupt, 115200 baud |
+| Link to the Pi | USART6, DMA RX and TX, 115200 baud |
 | IMU (stage 2) | I2C1 |
 
 5 V encoder signals need 5 V-tolerant (FT) pins or level shifting (the STM32 is 3.3 V).
@@ -146,10 +146,15 @@ Frame: `AA 55 | TYPE | LEN | PAYLOAD (little endian) | CRC16-CCITT-FALSE (LE) ov
 | 0x11 | CMD_STOP | Pi → STM | none |
 | 0x20 | FEEDBACK | STM → Pi | u32 t_ms, 4× i32 ticks, 4× f32 measured rad/s |
 | 0x21 | IMU | STM → Pi | stage 2, TBD |
-| 0x7F | STATUS | STM → Pi | u8 flags, u16 crc_errors |
+| 0x7F | STATUS | STM → Pi | u8 flags (bit 0: stopped, bit 1: command timeout), u16 crc_errors |
 
 Rules:
 - **The STM32 stays silent until HELLO.** Otherwise UART traffic interrupts U-Boot while the Pi boots Ubuntu.
+- If no valid frame arrives for 1 s, the STM32 goes silent again and needs a new HELLO (the Pi may be rebooting).
+- HELLO stops the motors. The STM32 always answers with its own version, but drives only if the versions match.
+- After CMD_STOP, speed commands are ignored until a new HELLO. After a 200 ms command timeout, the next valid speed
+  command drives again.
+- STATUS is sent once a second.
 - Commands at 50 Hz (zeros included); feedback at 100 Hz.
 - Frames with a bad CRC are dropped and counted, and never reset the watchdog.
 - The Python and C implementations must stay **byte-identical**. Any change bumps the version and updates both together.

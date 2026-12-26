@@ -93,11 +93,12 @@ void encoders_get_speed(float speed[4]);
 
 The full definition is in [section 4 of the root README](../README.md#4-pi--stm32-serial-protocol-v1). In short:
 
-- UART at 115200 baud, DMA receive with idle-line interrupt.
+- USART6 at 115200 baud, DMA receive and send. The main loop reads the DMA buffer and must never stall for 22 ms.
 - Frame: `AA 55 | TYPE | LEN | PAYLOAD | CRC16`, little endian.
 - `CMD_WHEEL_VEL` (Pi to STM32) arrives at 50 Hz with 4 target speeds. `FEEDBACK` (STM32 to Pi) goes out at 100 Hz with
   time, 4 tick counts and 4 measured speeds.
-- The STM32 stays silent until it receives `HELLO`.
+- The STM32 stays silent until it receives `HELLO`, and again after 1 s without a valid frame.
+- After `CMD_STOP` it ignores speed commands until a new `HELLO`.
 - Any protocol change must be made in the Python side too, and it bumps the version.
 
 **Safety:** motors go to zero if no CRC-valid command arrives for **200 ms**. **[Proposal]** Omar's code detects the timeout
