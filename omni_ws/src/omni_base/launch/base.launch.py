@@ -1,4 +1,4 @@
-"""Start the robot base: STM32 bridge, odometry and robot model."""
+"""Start the robot base: STM32 bridge and robot model."""
 import os
 
 from ament_index_python.packages import get_package_share_directory

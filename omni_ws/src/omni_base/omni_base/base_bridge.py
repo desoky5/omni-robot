@@ -1,18 +1,21 @@
-"""ROS 2 node between cmd_vel and the STM32."""
+"""
+ROS 2 node between the wheel topics and the STM32.
+
+It knows nothing about the robot geometry: the kinematics node turns cmd_vel
+into wheel_speeds, and joint_states into odometry.
+Wheel order everywhere: FL, FR, RL, RR.
+"""
 import math
 import signal
 from time import monotonic
 
-from geometry_msgs.msg import TransformStamped, Twist
-from nav_msgs.msg import Odometry
 from omni_base import protocol
-from omni_base.kinematics import limit, Mecanum, move, tick_difference
 import rclpy
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
 import serial
-from tf2_ros import TransformBroadcaster
+from std_msgs.msg import Float64MultiArray
 
 COMMAND_PERIOD = 0.02      # 50 Hz, zeros included
 READ_PERIOD = 0.01
@@ -20,22 +23,18 @@ CONNECT_PERIOD = 0.5       # HELLO or port retry
 LINK_TIMEOUT = 0.5         # no feedback: say HELLO again
 
 
+def tick_difference(new, old):
+    """Ticks moved since old. Handles the int32 counter wrapping around."""
+    return (new - old + 2**31) % 2**32 - 2**31
+
+
 class BaseBridge(Node):
 
     def __init__(self):
         super().__init__('base_bridge')
         self.port = self.declare_parameter('port', '/dev/serial0').value
-        self.geometry = Mecanum(
-            self.declare_parameter('wheel_radius', 0.04).value,
-            self.declare_parameter('wheelbase', 0.2167).value,
-            self.declare_parameter('track', 0.2455).value,
-            self.declare_parameter('center_x', -0.033).value)
-        self.max_wheel_speed = self.declare_parameter('max_wheel_speed', 8.0).value
         self.ticks_per_rev = self.declare_parameter('ticks_per_rev', 3960.0).value
         self.cmd_timeout = self.declare_parameter('cmd_timeout', 0.5).value
-        self.odom_frame = self.declare_parameter('odom_frame', 'odom').value
-        self.base_frame = self.declare_parameter('base_frame', 'base_link').value
-        self.publish_tf = self.declare_parameter('publish_tf', True).value
         self.joint_names = self.declare_parameter(
             'joint_names',
             ['wheel1_joint', 'wheel4_joint', 'wheel2_joint', 'wheel3_joint']).value
@@ -47,14 +46,11 @@ class BaseBridge(Node):
         self.last_flags = 0
         self.last_ticks = None
         self.wheel_angles = [0.0] * 4
-        self.pose = (0.0, 0.0, 0.0)
-        self.command = (0.0, 0.0, 0.0)
+        self.command = [0.0] * 4
         self.command_time = -math.inf
 
-        self.odom_pub = self.create_publisher(Odometry, 'odom', 10)
         self.joint_pub = self.create_publisher(JointState, 'joint_states', 10)
-        self.tf = TransformBroadcaster(self)
-        self.create_subscription(Twist, 'cmd_vel', self.on_cmd_vel, 10)
+        self.create_subscription(Float64MultiArray, 'wheel_speeds', self.on_wheel_speeds, 10)
         self.create_timer(CONNECT_PERIOD, self.keep_connected)
         self.create_timer(COMMAND_PERIOD, self.send_command)
         self.create_timer(READ_PERIOD, self.receive)
@@ -93,22 +89,20 @@ class BaseBridge(Node):
 
     # ---- Commands ---------------------------------------------------------
 
-    def on_cmd_vel(self, msg):
-        command = (msg.linear.x, msg.linear.y, msg.angular.z)
-        if not all(math.isfinite(v) for v in command):
-            self.get_logger().warning('Ignored a cmd_vel that is not a number',
+    def on_wheel_speeds(self, msg):
+        if len(msg.data) != 4 or not all(math.isfinite(v) for v in msg.data):
+            self.get_logger().warning('Ignored wheel_speeds: need 4 numbers, FL FR RL RR',
                                       throttle_duration_sec=1.0)
             return
-        self.command = command
+        self.command = list(msg.data)
         self.command_time = monotonic()
 
     def send_command(self):
         if not self.connected:
             return
         if monotonic() - self.command_time > self.cmd_timeout:
-            self.command = (0.0, 0.0, 0.0)
-        wheels = self.geometry.inverse(*self.command)
-        self.write(protocol.wheel_vel(limit(wheels, self.max_wheel_speed)))
+            self.command = [0.0] * 4
+        self.write(protocol.wheel_vel(self.command))
 
     def stop(self):
         """Stop the motors before the node exits."""
@@ -161,42 +155,15 @@ class BaseBridge(Node):
             turned = [tick_difference(new, old) * math.tau / self.ticks_per_rev
                       for new, old in zip(ticks, self.last_ticks)]
             self.wheel_angles = [a + d for a, d in zip(self.wheel_angles, turned)]
-            self.pose = move(self.pose, *self.geometry.forward(turned))
         self.last_ticks = ticks
 
     def publish(self, speeds):
-        stamp = self.get_clock().now().to_msg()
-        x, y, theta = self.pose
-        vx, vy, wz = self.geometry.forward(speeds)
-
-        odom = Odometry()
-        odom.header.stamp = stamp
-        odom.header.frame_id = self.odom_frame
-        odom.child_frame_id = self.base_frame
-        odom.pose.pose.position.x = x
-        odom.pose.pose.position.y = y
-        odom.pose.pose.orientation.z = math.sin(theta / 2)
-        odom.pose.pose.orientation.w = math.cos(theta / 2)
-        odom.twist.twist.linear.x = vx
-        odom.twist.twist.linear.y = vy
-        odom.twist.twist.angular.z = wz
-        self.odom_pub.publish(odom)
-
         joints = JointState()
-        joints.header.stamp = stamp
+        joints.header.stamp = self.get_clock().now().to_msg()
         joints.name = self.joint_names
         joints.position = self.wheel_angles
         joints.velocity = list(speeds)
         self.joint_pub.publish(joints)
-
-        if self.publish_tf:
-            tf = TransformStamped()
-            tf.header = odom.header
-            tf.child_frame_id = self.base_frame
-            tf.transform.translation.x = x
-            tf.transform.translation.y = y
-            tf.transform.rotation = odom.pose.pose.orientation
-            self.tf.sendTransform(tf)
 
 
 def main():

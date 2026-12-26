@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer='Omar Desoky',
     maintainer_email='todo@todo.com',
-    description='Twist in, wheel speeds to the STM32 over serial, odometry out',
+    description='Serial bridge to the STM32',
     license='TODO: License declaration',
     tests_require=['pytest'],
     entry_points={

@@ -31,24 +31,28 @@ ros2 launch mb_description gazebo.launch.py
 
 ### omni_base
 
-Drives the robot. Takes `cmd_vel` (`geometry_msgs/Twist`), sends wheel speeds to the STM32 over serial with pyserial, and
-publishes `odom`, `joint_states` and the `odom` to `base_link` transform.
+Serial bridge between ROS 2 and the STM32 (pyserial). It has no kinematics: the kinematics node connects through topics.
+Wheel order everywhere: **FL, FR, RL, RR**. Positive drives the robot forward.
+
+| Topic | Type | Direction | Content |
+|---|---|---|---|
+| `wheel_speeds` | `std_msgs/Float64MultiArray` | kinematics node to bridge | 4 target speeds in rad/s |
+| `joint_states` | `sensor_msgs/JointState` | bridge to kinematics node | Wheel angles (rad) and measured speeds (rad/s), 100 Hz |
 
 ```bash
 sudo apt install python3-serial
 ros2 launch omni_base base.launch.py port:=/dev/serial0
 ```
 
-Drive it from the keyboard, in another terminal:
+Try it without a kinematics node (wheels off the ground):
 
 ```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.2 -p turn:=0.6 -p repeat_rate:=10.0
+ros2 topic pub -r 20 /wheel_speeds std_msgs/msg/Float64MultiArray "{data: [2.0, 2.0, 2.0, 2.0]}"
 ```
 
-- The robot stops 0.5 s after the last `cmd_vel`, so the sender must repeat it. The STM32 also stops by itself after
+- Send `wheel_speeds` at 10 Hz or more: the robot stops 0.5 s after the last one. The STM32 also stops by itself after
   200 ms without a command from this node.
-- Settings are in `omni_base/config/base.yaml`. **Measure `wheelbase` and `track` on the real robot**, between wheel
-  centres: the 3D model gives a track of about 0.246 m, but the kinematics document and Gazebo use 0.20083 m.
+- The STM32 scales all four wheels down together when one is above its limit (8 rad/s for now).
 - Tests: `colcon test --packages-select omni_base && colcon test-result --verbose`
 
 Without hardware, run the simulated STM32 (`firmware/stm32/tests/sim_stm32.c`, on the `firmware` branch) and pass the port
