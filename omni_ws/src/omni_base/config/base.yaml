@@ -1,0 +1,17 @@
+/**:
+  ros__parameters:
+    port: /dev/serial0
+
+    # Metres, between wheel CENTRES. Taken from the 3D model: measure them on
+    # the real robot. The kinematics document has 2W = 0.20083 instead.
+    wheel_radius: 0.04
+    wheelbase: 0.2167
+    track: 0.2455
+    center_x: -0.033          # middle of the wheels, seen from base_link
+
+    # Keep equal to ROBOT_TICKS_PER_REV and ROBOT_MAX_WHEEL_RAD_S in the firmware.
+    ticks_per_rev: 3960.0
+    max_wheel_speed: 8.0      # rad/s
+
+    cmd_timeout: 0.5          # s without cmd_vel before stopping
+    publish_tf: true          # set false when an EKF publishes odom -> base_link
