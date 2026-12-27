@@ -57,3 +57,29 @@ ros2 topic pub -r 20 /wheel_speeds std_msgs/msg/Float64MultiArray "{data: [2.0, 
 
 Without hardware, run the simulated STM32 (`firmware/stm32/tests/sim_stm32.c`, on the `firmware` branch) and pass the port
 it prints as `port:=`. The node has only been tested this way so far, not on the real robot.
+
+### joy_stick_pkg
+
+Teleoperation with a PS5 DualSense controller. Publishes `geometry_msgs/Twist` on `/cmd_vel` at 10 Hz.
+
+| Control | Motion |
+|---|---|
+| Left stick up/down | Forward/backward (`linear.x`, max 0.5 m/s) |
+| Left stick left/right | Strafe (`linear.y`, max 0.5 m/s) |
+| Right stick left/right | Turn (`angular.z`, max 1 rad/s) |
+
+To use the controller without root, create `/etc/udev/rules.d/70-dualsense.rules`:
+
+```
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6", MODE="0666"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0005:054C:0CE6.*", MODE="0666"
+```
+
+Then run `sudo udevadm control --reload-rules && sudo udevadm trigger`, reconnect the controller and start the node:
+
+```bash
+ros2 run joy_stick_pkg joy_stick_node
+```
+
+`omni_base` listens on `wheel_speeds`, not `/cmd_vel`, so driving the real robot also needs a kinematics node to convert between them.
+
