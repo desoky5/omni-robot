@@ -14,8 +14,8 @@ class TeleopNode(Node):
         super().__init__('teleop_node')
         self.controller = controller
         self.publisher_ = self.create_publisher(Twist, '/cmd_vel', 10)
-        self.linear_speed = 1  # m/s
-        self.angular_speed = 1.5 # rad/s
+        self.linear_speed = 0.5  # m/s
+        self.angular_speed = 1 # rad/s
         self.create_timer(0.1, self.read_controller)
         self.get_logger().info('Teleop Node Started.')
 
