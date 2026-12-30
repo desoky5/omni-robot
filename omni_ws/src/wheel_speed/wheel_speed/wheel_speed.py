@@ -13,8 +13,8 @@ import numpy as np
 
 # Robot parameters
 R_WHEEL = 40.0           # wheel radius r
-L = 216.31 / 2           # half length
-W = 200.83 / 2           # half width
+L = 217 / 2           # half length
+W = 260 / 2           # half width
 K = L + W                # 208.57 mm
 
 PUBLISH_RATE = 20.0      # Hz (task needs at least 10)

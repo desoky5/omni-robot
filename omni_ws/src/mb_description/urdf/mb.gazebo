@@ -31,8 +31,10 @@
     <front_right_joint>wheel4_joint</front_right_joint>
     <back_left_joint>wheel2_joint</back_left_joint>
     <back_right_joint>wheel3_joint</back_right_joint>
-    <wheel_separation>0.20083</wheel_separation>
-    <wheelbase>0.216</wheelbase>
+    <min_acceleration>-0.5</min_acceleration>
+    <max_acceleration>0.5</max_acceleration>
+    <wheelbase>0.217</wheelbase>
+    <wheel_separation>0.260</wheel_separation>
     <wheel_radius>${wheel_radius}</wheel_radius>
     <topic>cmd_vel</topic>
   </plugin>
